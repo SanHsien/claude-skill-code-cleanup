@@ -33,6 +33,7 @@
 | CSCC-01 | Medium | `.github/workflows/provider-portability.yml` | 上游觸發條件會在 Windows-only fork 產生非必要 runner 執行 | 已收斂為僅 `workflow_dispatch:`，由 `ci.yml` 負責 Windows 矩陣驗證（`c3f9c31`，2026-12-31） |
 | CSCC-02 | Medium | `requirements.txt` / `.github/dependency-deferrals.json` / `.github/dependabot.yml` | `tiktoken` 鎖定 `0.11.0`，PyPI 最新為 `0.14.0`；且 `tiktoken==0.11.0` 在 Windows Python 3.14 無預編 wheel（會嘗試呼叫 Rust 編譯器失敗） | 於 `.github/dependency-deferrals.json` 記錄 deferral（`reviewed: 2026-12-31`、`revisit: 2027-01-31`）並在 `dependabot.yml` 忽略 `>0.11.0`；CI 矩陣固定 Windows Python `3.11` 與 `3.12`，並於 `docs/DEVELOPMENT.md` 與 `ROADMAP.md` 註明（`c3f9c31`，2026-12-31） |
 | CSCC-03 | Info | 維護腳手架與分歧管理 | 補齊 `FORK.md`、`docs/{UPSTREAM,DIVERGENCE,DECISIONS,DEVELOPMENT}.md`、`upstream_baseline.json`、canonical `check_upstream_updates.py` 與 `check_dependency_freshness.py`、`check_divergence.py`、`check_links.py`、`dev_check.ps1`、`tests_fork/test_fork_tools.py`、`ci.yml`、`codeql.yml`、`upstream-check.yml`、`dependency-freshness.yml` | 已於 `c3f9c31` 完成（2026-12-31） |
+| CSCC-04 | Medium | `.github/workflows/codeql.yml` | 初始 pin 的 `github/codeql-action` commit SHA 被截斷為 39 字元，導致遠端 CodeQL（run `52953737410`）失敗 | 已透過 `gh api` 取得完整 40 字元 SHA 並修正，未更動上游 `provider-portability.yml` SHA（`b03999b`，2026-12-31） |
 
 ## 4. 本地驗證結果（`c3f9c31`）
 
@@ -50,9 +51,14 @@
 - `check_upstream_updates.py`（strict）：exit `0`。
 - `check_dependency_freshness.py`：exit `0`（`tiktoken` 已標記 DEFERRED；Actions `v7.0.1`、`v7.1.0`、`v4.39.7` 均符合最新 SHA）。
 
-## 5. 遠端 CI 與安全告警
+## 5. 遠端 CI 與安全告警（`b03999b`）
 
-將於 push 與遠端檢查完成後補充實測狀態。
+- `CI`（run `52954087318`）：`completed / success`（2m15s；`Windows verification (py3.11)`、`Windows verification (py3.12)` 通過）。
+- `CodeQL`（run `52954087319`）：`completed / success`（1m2s；`Analyze (python)`、`Analyze (actions)` 通過）。
+- `Upstream check`（run `52953737451`）：`completed / success`（19s）。
+- `Dependency freshness`（run `52953737395`）：`completed / success`（15s）。
+- `code-scanning` open alerts：`0`；`dependabot` open alerts：`0`。
+- 分支保護（`main`，`enforce_admins: false`）：已啟用 4 項必過 check contexts（`Windows verification (py3.11)`、`Windows verification (py3.12)`、`Analyze (python)`、`Analyze (actions)`）。
 
 ## 6. 殘留風險與限制
 

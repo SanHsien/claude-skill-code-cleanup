@@ -1,0 +1,95 @@
+name: CI
+
+on:
+  push:
+    branches: ["main"]
+    paths-ignore:
+      - AGENTS.md
+      - REVIEW.md
+      - ROADMAP.md
+      - docs/DECISIONS.md
+      - docs/DEVELOPMENT.md
+      - docs/UPSTREAM.md
+  pull_request:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHONUTF8: "1"
+  PYTHONDONTWRITEBYTECODE: "1"
+
+jobs:
+  verify:
+    name: Windows verification (py${{ matrix.python-version }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest]
+        python-version: ["3.11", "3.12"]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+
+    steps:
+      - name: Check out full history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Use physical fixture roots
+        shell: python
+        run: |
+          import os
+          from pathlib import Path
+          root = Path(os.environ["RUNNER_TEMP"]).resolve(strict=True)
+          with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as stream:
+              for name in ("TMPDIR", "TMP", "TEMP"):
+                  stream.write(f"{name}={root}\n")
+
+      - name: Provider regressions
+        run: python -B code-cleanup-helper/scripts/self_test.py
+
+      - name: Install validation dependencies
+        run: python -m pip install -r requirements.txt
+
+      - name: R&D regressions
+        run: python -B run-benchmark-driven-rd/scripts/self_test.py
+
+      - name: Integration regressions
+        run: python -B run-benchmark-driven-rd/scripts/regression_corpus.py
+
+      - name: Router regressions
+        run: python -B run-benchmark-driven-rd/scripts/router_quality_corpus.py --output "${{ runner.temp }}/router.json" --quiet
+
+      - name: Replay bundled learning
+        run: python -B run-benchmark-driven-rd/scripts/verify_learning_bundle.py
+
+      - name: Cleanup context budget
+        run: python -B code-cleanup-helper/scripts/check_context_budget.py code-cleanup-helper --manifest code-cleanup-helper/profiles/context-budget.json --output "${{ runner.temp }}/cleanup-budget.json" --quiet
+
+      - name: R&D context budget
+        run: python -B code-cleanup-helper/scripts/check_context_budget.py run-benchmark-driven-rd --manifest run-benchmark-driven-rd/profiles/context-budget.json --output "${{ runner.temp }}/rd-budget.json" --quiet
+
+      - name: Fork contract tests
+        run: python -m unittest discover -s tests_fork -v
+
+      - name: Check maintenance links
+        run: python tools/check_links.py
+
+      - name: Check divergence registry
+        run: python tools/check_divergence.py
+
+      - name: Source remains unchanged
+        run: git diff --exit-code

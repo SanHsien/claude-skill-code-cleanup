@@ -17,3 +17,9 @@ __pycache__/
 audit-report.json
 .rd/
 .venv/
+
+# Fork maintenance
+.pytest_cache/
+.ruff_cache/
+upstream-review-report.md
+dependency-freshness-report.md

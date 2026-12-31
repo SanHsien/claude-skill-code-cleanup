@@ -1,3 +1,5 @@
+> **Fork 維護聲明**：本倉庫 fork 自 [`Hao0321/claude-skill-code-cleanup`](https://github.com/Hao0321/claude-skill-code-cleanup)（MIT，`v0.25.0`／起點 `3e04946`），由 `SanHsien` 建立以進行 Windows 原生 CI、安全掃描與治理維護。差異見 [`FORK.md`](FORK.md) 與 [`docs/DIVERGENCE.md`](docs/DIVERGENCE.md)｜[English Overview](README.en.md)
+
 # Code Cleanup + Benchmark-Driven R&D
 
 兩個可安裝到 Codex 或 Claude Code 的工程 Skills：

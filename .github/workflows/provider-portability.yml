@@ -1,9 +1,8 @@
 name: Skill verification
 
 on:
-  push:
-    branches: [main]
-  pull_request:
+  # Fork runs Windows-only verification in .github/workflows/ci.yml; keep this
+  # upstream multi-OS workflow manual-only to reduce sync conflicts.
   workflow_dispatch:
 
 permissions:

@@ -1,0 +1,11 @@
+{
+  "$comment": "Monthly dependency freshness deferrals. Re-prompts automatically once PyPI passes deferredLatest.",
+  "deferrals": {
+    "tiktoken": {
+      "deferredLatest": "0.14.0",
+      "reviewed": "2026-12-31",
+      "revisit": "2027-01-31",
+      "reason": "Upstream-owned exact pin tiktoken==0.11.0 used for exact o200k_base context-budget calibration; upgrading to 0.14.0 has not yet been tested against the upstream learning and budget baselines."
+    }
+  }
+}
